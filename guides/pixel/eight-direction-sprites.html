@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8 directional sprites in Godot 4: row order, code and what to mirror</title><meta name="description" content="How to name and order eight directions, one line of code that finds the right one, tested for all 360 degrees, and four bugs almost everybody meets."><link rel="canonical" href="https://kosonb.github.io/koson-assets/guides/pixel/eight-direction-sprites.html">
+<meta property="og:title" content="8 directional sprites in Godot 4: row order, code and what to mirror"><meta property="og:description" content="How to name and order eight directions, one line of code that finds the right one, tested for all 360 degrees, and four bugs almost everybody meets."><meta property="og:type" content="article"><meta property="og:url" content="https://kosonb.github.io/koson-assets/guides/pixel/eight-direction-sprites.html"><meta property="og:image" content="https://kosonb.github.io/koson-assets/guides/pixel/img/eight-directions.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="article.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "8 directional sprites in Godot 4: row order, code and what to mirror", "description": "How to name and order eight directions, one line of code that finds the right one, tested for all 360 degrees, and four bugs almost everybody meets.", "datePublished": "2026-12-30", "image": "https://kosonb.github.io/koson-assets/guides/pixel/img/eight-directions.png", "author": {"@type": "Organization", "name": "KOSON ASSETS"}, "mainEntityOfPage": "https://kosonb.github.io/koson-assets/guides/pixel/eight-direction-sprites.html"}</script></head>
+<body class="pixel"><header class="top"><a href="index.html">KOSON ASSETS · Pixel art guides</a></header>
+<main><h1>8 directional sprites in Godot 4: row order, code and what to mirror</h1><p class="lead">Number your directions clockwise, starting with right: right, down-right, down, down-left, left, up-left, up, up-right. Then one line of code turns any angle into the right number, with no chain of if-statements.</p>
+<figure><img src="img/eight-directions.png" width="1200" height="640" alt="A hooded pixel art rogue facing eight directions, arranged in a circle and numbered from 0 to 7"><figcaption>0 is right, because in Godot the angle 0 points to the right and grows clockwise. Your screen's y axis points down.</figcaption></figure>
+<figure><img src="img/turn.gif" width="480" height="360" alt="The same rogue turning through all eight directions, with number and name of each" style="max-width:480px" loading="lazy"><figcaption>All eight in a row. If your figure hops while turning, the feet are not on the same pixel.</figcaption></figure>
+<h2>The line that does the work</h2>
+<pre>extends CharacterBody2D
+
+const DIRS := ["right", "downright", "down", "downleft", "left", "upleft", "up", "upright"]
+@export var speed := 80.0
+@export var sprite: AnimatedSprite2D
+var facing := "down"
+
+func dir_name(v: Vector2) -> String:
+	return DIRS[wrapi(roundi(v.angle() / (PI / 4.0)), 0, 8)]
+
+func _physics_process(_delta: float) -> void:
+	var v := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	velocity = v * speed
+	move_and_slide()
+	if v != Vector2.ZERO:
+		facing = dir_name(v)
+		sprite.play("walk_" + facing)
+	else:
+		sprite.play("idle_" + facing)</pre>
+<p><a href="files/godot-8-directions-demo.zip" download>Download a small demo project</a> (ZIP, 5 KB, Godot 4.7): a robot with eight rows, idle and walk, already with the fix for bug 4 below. Swap in your own sheet with the same order of rows.</p>
+<p>What happens: <code>angle()</code> gives the direction in radians. An eighth of a circle is PI / 4. Divided and rounded, you get a number from -4 to 4, and <code>wrapi</code> folds it into 0 to 7. We checked it for every whole degree from 0 to 359: it always picked the nearest of the eight directions.</p>
+<p>To look at the mouse instead of walking, use <code>dir_name(get_global_mouse_position() - global_position)</code>. For four directions, divide by <code>PI / 2.0</code>, wrap at 4 and use a list of four names.</p>
+<h2>Four bugs almost everybody meets</h2>
+<h3>1. The hero turns right when you let go</h3>
+<p>The angle of an empty vector is 0, and 0 means right. That is why the code only updates <code>facing</code> while there is input, and otherwise keeps the last value.</p>
+<h3>2. Diagonal walking is faster</h3>
+<p>If you add x and y yourself, a diagonal step is 1.414 long instead of 1, so 41 percent faster. <code>Input.get_vector</code> already limits the length to 1. With your own vector, call <code>normalized()</code>.</p>
+<h3>3. The picture flickers between two directions</h3>
+<p>Right on the border, at 22.5 degrees, a trembling hand on the stick jumps back and forth. Keep the old direction until the new angle is clearly inside the next field:</p>
+<pre>extends Node2D
+
+const DIRS := ["right", "downright", "down", "downleft", "left", "upleft", "up", "upright"]
+var index := 2
+
+func steady(v: Vector2) -> String:
+	if v == Vector2.ZERO:
+		return DIRS[index] # no input: keep the last direction
+	var off: float = absf(angle_difference(index * PI / 4.0, v.angle()))
+	if off > deg_to_rad(30.0): # 22.5 is the border, 30 gives it some room
+		index = wrapi(roundi(v.angle() / (PI / 4.0)), 0, 8)
+	return DIRS[index]</pre>
+<h3>4. The hero never stops on a diagonal</h3>
+<p>Nobody releases two keys in the same frame. For a moment only one of them is down, the hero turns to up or left, and the diagonal idle picture never shows. Wait a few frames before you accept a new direction. Add <code>var waited := 0.0</code> at the top and replace the function:</p>
+<pre>func _physics_process(delta: float) -> void:
+	var v := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var was_standing := velocity == Vector2.ZERO
+	velocity = v * speed
+	move_and_slide()
+	if v != Vector2.ZERO:
+		var wanted := dir_name(v)
+		waited = 0.0 if wanted == facing else waited + delta
+		if was_standing or waited > 0.06: # about four frames at 60 FPS
+			facing = wanted
+		sprite.play("walk_" + facing)
+	else:
+		sprite.play("idle_" + facing)</pre>
+<h2>Is there a standard order for the rows?</h2>
+<p>No. Free sheets start with down, with right or with up, some run clockwise and some the other way round. RPG Maker uses down, left, right, up and has no diagonal rows at all. If you add them with a plugin, the plugin decides where they go. So open the sheet and write down the order you find.</p>
+<p>If you make your own sheet, take the order of the picture above: one row per direction, one column per frame. Then the row number is the number from the code, and with a Sprite2D you can write:</p>
+<pre>frame = index * hframes + step</pre>
+<h2>How many do you really have to draw?</h2>
+<div class="wrap"><table><tr><th>You draw</th><th>You mirror</th><th>Good for</th></tr>
+<tr><td>5: down, down-right, right, up-right, up</td><td>3: down-left, left, up-left</td><td>Monsters, animals, people without gear</td></tr>
+<tr><td>8</td><td>nothing</td><td>A sword on one side, a shield, a bag, writing</td></tr></table></div>
+<p>With five animations, use the mirrored one and flip it:</p>
+<pre>extends AnimatedSprite2D
+
+const MIRROR := {"downleft": "downright", "left": "right", "upleft": "upright"}
+
+func play_dir(action: String, dir: String) -> void:
+	flip_h = dir in MIRROR
+	play(action + "_" + MIRROR.get(dir, dir))</pre>
+<p>The price: a hero with a sword in the right hand holds it in the left as soon as they walk left. On a slime or a wolf that goes unnoticed. On a hero with a shield it stands out. Also watch the light: if your shadows fall to the right, they jump to the left in the mirrored picture.</p>
+<h2>Four or eight?</h2>
+<p>With a six frame walk and one idle picture, four directions are 28 drawings, eight are 56. Add an attack of seven frames and you are at 56 and 112. Four are enough for most games where the hero walks and talks. Eight pay off if the player aims with the mouse or a stick, because the character then visibly faces the target. A good middle way: the body in four directions, the weapon in eight.</p>
+<h2>A quick check of your sheet</h2>
+<ol><li>Play only the idle pictures from 0 to 7. The figure should turn as if on a turntable, without jumping up or sideways.</li><li>If it jumps, compare the feet. They must stand on the same pixel in all eight.</li><li>Squint. Up and up-left must differ in the outline alone, not only in small details.</li></ol>
+<aside>The rogue is one of the figures in <a href="https://kosonm.itch.io/old-realm-heroes-townsfolk-vol-1">Old Realm: Heroes &amp; Townsfolk</a>. It has 48 figures, one still picture for each of the eight directions, and the files end with exactly these eight names.</aside>
+<nav class="next"><h2>Read on</h2><ul><li><a href="free-asset-license.html">Free pixel art for commercial use: what the license really allows</a></li><li><a href="pixel-art-size.html">What size should pixel art be? 16, 32, 48 and 64 px compared</a></li><li><a href="sprite-sheet-size.html">Sprite sheet size: calculator, engine limits and RPG Maker layouts</a></li></ul></nav></main><footer><p>KOSON ASSETS makes pixel art packs and small tools for game makers. <a href="index.html">All guides</a></p></footer></body></html>

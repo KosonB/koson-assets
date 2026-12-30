@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel art sword attack animation: 7 frames, with the timing that makes it hit</title><meta name="description" content="A sword swing taken apart: angle, milliseconds and which frames deal damage. With a Godot script and the four mistakes that make a slash look weak."><link rel="canonical" href="https://kosonb.github.io/koson-assets/guides/pixel/sword-attack-animation.html">
+<meta property="og:title" content="Pixel art sword attack animation: 7 frames, with the timing that makes it hit"><meta property="og:description" content="A sword swing taken apart: angle, milliseconds and which frames deal damage. With a Godot script and the four mistakes that make a slash look weak."><meta property="og:type" content="article"><meta property="og:url" content="https://kosonb.github.io/koson-assets/guides/pixel/sword-attack-animation.html"><meta property="og:image" content="https://kosonb.github.io/koson-assets/guides/pixel/img/attack-frames.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="article.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pixel art sword attack animation: 7 frames, with the timing that makes it hit", "description": "A sword swing taken apart: angle, milliseconds and which frames deal damage. With a Godot script and the four mistakes that make a slash look weak.", "datePublished": "2026-12-30", "image": "https://kosonb.github.io/koson-assets/guides/pixel/img/attack-frames.png", "author": {"@type": "Organization", "name": "KOSON ASSETS"}, "mainEntityOfPage": "https://kosonb.github.io/koson-assets/guides/pixel/sword-attack-animation.html"}</script></head>
+<body class="pixel"><header class="top"><a href="index.html">KOSON ASSETS · Pixel art guides</a></header>
+<main><h1>Pixel art sword attack animation: 7 frames, with the timing that makes it hit</h1><p class="lead">A sword attack needs five to seven frames: two or three to raise the blade, two for the strike, one or two to come to rest. The timing matters more than the count. Hold the wind-up, then rush the strike.</p>
+<figure><img src="img/attack-frames.png" width="1200" height="300" alt="Seven frames of a pixel art sword slash with their duration in milliseconds"><figcaption>A swing to the right, seen from above. The two red frames are the only ones that hurt.</figcaption></figure>
+<h2>The swing in numbers</h2>
+<p>0° points right, 90° points down, as in most engines. These are the values of the swing above.</p>
+<div class="wrap"><table><tr><th>Frame</th><th>Angle of the blade</th><th>Time</th><th>Job</th></tr>
+<tr><td>1 ready</td><td>270° (up)</td><td>50 ms</td><td>Leaves the resting pose</td></tr><tr><td>2 wind-up</td><td>250°</td><td><b>100 ms</b></td><td>Goes back, against the strike. The player reads: here it comes</td></tr><tr><td>3 lean</td><td>255°</td><td>50 ms</td><td>First tiny move forward</td></tr><tr><td>4 strike</td><td>345°</td><td>50 ms</td><td>90° in one step, with a trail</td></tr><tr><td>5 strike</td><td>55°</td><td>50 ms</td><td>70° more, the trail closes</td></tr><tr><td>6 follow</td><td>80°</td><td><b>100 ms</b></td><td>Blade swings out, the eye catches up</td></tr><tr><td>7 settle</td><td>70°</td><td>60 ms</td><td>Springs back a little</td></tr></table></div>
+<p>Look at frames 4 and 5. The blade covers 160 degrees in two drawings. If you draw three positions in between, the attack gets slower and weaker, although you worked more. The curved trail does what those drawings would do: it shows the path.</p>
+<h2>Timing is half of the drawing</h2>
+<figure><img src="img/attack-compare.gif" width="880" height="400" alt="The same seven frames twice, on the left all equally long, on the right with a held wind-up and a rushed strike" loading="lazy"><figcaption>The same seven frames in the same 460 milliseconds. Left: every frame equally long. Right: the times from the table.</figcaption></figure>
+<figure><img src="img/attack-timing.png" width="1200" height="400" alt="Three timelines of a seven frame attack: even timing, held wind-up, heavy weapon"><figcaption>The first two attacks take the same total time. Only the second one feels like a hit.</figcaption></figure>
+<p>If your tool plays all frames at the same speed, repeat a frame instead: 1, 2, 2, 3, 4, 5, 6, 6, 7 at 20 frames per second gives almost the same rhythm.</p>
+<p>A dagger can do without frame 3 and hold the wind-up for 50 ms. For a hammer, stretch the wind-up to 140 ms or more and the end as well. Leave the strike at 50 ms per frame. A heavy weapon feels heavy because it is slow before and after the blow.</p>
+<h2>From above, in eight directions</h2>
+<ul><li><b>Keep the hand on one pixel.</b> The weapon turns around the hand in all frames and all directions. If the hand moves by two pixels, the sword seems to slip out of the fist.</li>
+<li><b>When the hero faces up, draw the weapon behind the body.</b> The hero has their back to the player, so the body covers the blade. In the other directions the weapon is in front.</li>
+<li><b>Don't rotate the picture in the engine.</b> A turned pixel sprite gets a jagged, broken outline. Draw or generate the directions, and mirror left from right if the weapon has no writing on it.</li></ul>
+<h2>Damage in the right frames</h2>
+<p>If the hit counts from the first frame, enemies get hurt while the sword is still going up. Players notice at once. In Godot 4, switch the hit area on and off with the frame:</p>
+<pre>extends AnimatedSprite2D
+
+@export var hit_area: Area2D
+const HIT_FRAMES := [3, 4] # frames 4 and 5, counted from 0
+
+func _ready() -> void:
+	hit_area.monitoring = false
+	frame_changed.connect(_on_frame_changed)
+	animation_finished.connect(_on_finished)
+
+func attack() -> void:
+	if animation == "slash" and is_playing():
+		return # no new swing in the middle of one
+	play("slash")
+
+func _on_frame_changed() -> void:
+	var hurts := animation == "slash" and frame in HIT_FRAMES
+	hit_area.set_deferred("monitoring", hurts)
+
+func _on_finished() -> void:
+	hit_area.set_deferred("monitoring", false)
+	play("idle")</pre>
+<p>The area is only switched on for two frames. To hurt somebody, connect its <code>body_entered</code> signal, for example in <code>_ready()</code>:</p>
+<pre>	hit_area.body_entered.connect(func(body: Node2D) -> void:
+		if body.has_method("take_damage"):
+			body.take_damage(1))</pre>
+<p>Each enemy is hit once per swing, even if it was already standing in the area. Set the area's collision mask to the enemy layer, or the hero hits themselves.</p>
+<p>For the timing, open the SpriteFrames panel, set the speed of <code>slash</code> to 20 FPS and give the frames a Frame Duration of 1, 2, 1, 1, 1, 2 and 1.2. At 20 FPS, 1 is 50 ms.</p>
+<p>Two traps we walked into while testing in Godot 4.7:</p>
+<ul><li>If <b>Loop</b> is on for the attack, <code>animation_finished</code> never comes. In one second our looped test reported five loops and no end. Switch the loop off, or the hero stays in the attack forever.</li><li><code>play("slash")</code> during a running slash does nothing, it doesn't start again. To restart it, call <code>stop()</code> first, then <code>play()</code>. For a combo, also remove or loosen the check at the top of <code>attack()</code>, which blocks a second swing until the first one is over.</li></ul>
+<h2>Why a slash looks weak</h2>
+<ol><li><b>No wind-up.</b> Without the step back, the strike comes from nowhere. One frame is enough, if you hold it.</li><li><b>Too many frames in the strike.</b> Take one out before you add another.</li><li><b>Trail as long as the whole circle.</b> It should end where the blade is now and get thinner towards where it came from.</li><li><b>The body stands still.</b> Move the torso by a single pixel: back in the wind-up, forward in the strike.</li></ol>
+<h2>Do it in this order</h2>
+<p>Draw frame 2 and frame 5 first, the two ends. Play only these two. If that already looks like a blow, add the remaining strike frame, then the trail, and the settling last. If it doesn't, change the angles before you add frames.</p>
+<aside>The swing above was made with <a href="https://kosonm.itch.io/slashsmith">Slashsmith</a>, our browser tool that turns one still weapon sprite into swings and stabs with these timings. Sprites up to 32 px are free to save, and you can use its sheets as a reference for your own drawings.</aside>
+<nav class="next"><h2>Read on</h2><ul><li><a href="godot-y-sort.html">Godot 4 y-sort not working? Nine setups tested with TileMapLayer</a></li><li><a href="pixel-art-blurry.html">Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web</a></li><li><a href="eight-direction-sprites.html">8 directional sprites in Godot 4: row order, code and what to mirror</a></li></ul></nav></main><footer><p>KOSON ASSETS makes pixel art packs and small tools for game makers. <a href="index.html">All guides</a></p></footer></body></html>

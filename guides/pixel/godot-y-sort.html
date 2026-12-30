@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Godot 4 y-sort not working? Nine setups tested with TileMapLayer</title><meta name="description" content="Why your player walks over trees and walls in Godot 4: nine setups tested in 4.7, the settings that must be right, and a demo project to download."><link rel="canonical" href="https://kosonb.github.io/koson-assets/guides/pixel/godot-y-sort.html">
+<meta property="og:title" content="Godot 4 y-sort not working? Nine setups tested with TileMapLayer"><meta property="og:description" content="Why your player walks over trees and walls in Godot 4: nine setups tested in 4.7, the settings that must be right, and a demo project to download."><meta property="og:type" content="article"><meta property="og:url" content="https://kosonb.github.io/koson-assets/guides/pixel/godot-y-sort.html"><meta property="og:image" content="https://kosonb.github.io/koson-assets/guides/pixel/img/ysort.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="article.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Godot 4 y-sort not working? Nine setups tested with TileMapLayer", "description": "Why your player walks over trees and walls in Godot 4: nine setups tested in 4.7, the settings that must be right, and a demo project to download.", "datePublished": "2026-12-30", "image": "https://kosonb.github.io/koson-assets/guides/pixel/img/ysort.png", "author": {"@type": "Organization", "name": "KOSON ASSETS"}, "mainEntityOfPage": "https://kosonb.github.io/koson-assets/guides/pixel/godot-y-sort.html"}</script></head>
+<body class="pixel"><header class="top"><a href="index.html">KOSON ASSETS · Pixel art guides</a></header>
+<main><h1>Godot 4 y-sort not working? Nine setups tested with TileMapLayer</h1><p class="lead">Three things have to be true at the same time. Y Sort Enabled is on for the TileMapLayer, for the parent it shares with the player, <em>and</em> for every node in between. The player and the tiles have the same Z Index. And both are sorted at their feet, not at the middle of the picture. If one of these is missing, the player ends up on the wrong side.</p>
+<figure><img src="img/ysort.png" width="1200" height="1010" alt="A knight behind a tree in a small pixel art village, once drawn wrongly over the tree, once correctly behind it"><figcaption>The same scene twice. Y-sort draws whatever stands lower on the screen later, so it covers what is behind.</figcaption></figure>
+<h2>What we tested</h2>
+<p>We built the smallest possible scene in Godot 4.7: one wall tile, two cells high, and one player. The foot of the wall is at y = 160. We put the player's feet at 150 (behind the wall) and at 166 (in front of it) and looked at which picture is on top.</p>
+<div class="wrap"><table><tr><th>Setup</th><th>Behind the wall</th><th>In front</th><th>Works?</th></tr>
+<tr><td>Everything right (see below)</td><td>wall on top</td><td>player on top</td><td>✔</td></tr>
+<tr><td>Y Sort off on the TileMapLayer</td><td><b>player on top</b></td><td>player on top</td><td>✘</td></tr>
+<tr><td>Y Sort off on the common parent, wall below the player in the tree</td><td>wall on top</td><td><b>wall on top</b></td><td>✘</td></tr>
+<tr><td>Layer inside a plain Node2D without Y Sort</td><td><b>player on top</b></td><td>player on top</td><td>✘</td></tr>
+<tr><td>Same, but Y Sort on for that Node2D too</td><td>wall on top</td><td>player on top</td><td>✔</td></tr>
+<tr><td>Player has Z Index 1</td><td><b>player on top</b></td><td>player on top</td><td>✘</td></tr>
+<tr><td>Y Sort Origin of the tile left at 0</td><td><b>player on top</b></td><td>player on top</td><td>✘</td></tr>
+<tr><td>Player's pivot in the middle of the picture</td><td>wall on top</td><td><b>wall on top</b></td><td>✘</td></tr>
+<tr><td>Player as a child of the TileMapLayer</td><td>wall on top</td><td>player on top</td><td>✔</td></tr></table></div>
+<p>So if your player is <b>always on top</b>, look at the layer, at groups in between, at the Z Index and at the tile's origin. If the player is <b>always behind</b>, look at the common parent and at the player's pivot.</p>
+<h2>The setup that works</h2>
+<pre>World (Node2D)            Y Sort Enabled: on
+├─ Ground (TileMapLayer)  Y Sort Enabled: off, Z Index: -1
+├─ Walls (TileMapLayer)   Y Sort Enabled: on,  Z Index: 0
+├─ Player                 Z Index: 0
+└─ Trees (Node2D)         Y Sort Enabled: on,  Z Index: 0
+   ├─ Tree
+   └─ Tree2</pre>
+<p><a href="files/godot-y-sort-demo.zip" download>Download this scene as a small project</a> (ZIP, 5 KB, Godot 4.7). Walk behind the wall and the trees, then switch off one checkbox at a time and watch what breaks.</p>
+<figure><img src="img/ysort-settings.png" width="1200" height="640" alt="Godot 4.7 editor: scene tree with World, Ground, Walls, Trees and Player, the Ordering section with Y Sort Enabled on, and the Offset section of the player sprite with y = -16" loading="lazy"><figcaption>The same scene in the Godot 4.7.2 editor. The small round arrow marks a value that was changed from its default, a quick way to see what somebody has already touched.</figcaption></figure>
+<p>You find Y Sort Enabled in the Inspector under <b>CanvasItem &gt; Ordering</b>. The ground is the exception. It should never cover anybody, so it stays out of the sorting and one step lower.</p>
+<p>The rule about groups is easy to miss. A child without Y Sort is sorted as one block, together with everything inside it. For the engine, a forest in an unsorted Node2D is a single object at the height of that node.</p>
+<h2>Where the origin belongs</h2>
+<figure><img src="img/ysort-origin.png" width="1200" height="450" alt="A pixel art house with three possible sort lines: middle of the picture, middle of the cell, foot of the wall"><figcaption>The line decides who is in front. It belongs where the thing touches the ground.</figcaption></figure>
+<h3>For tiles</h3>
+<p>A tile is sorted at the <b>center of its cell</b>. For a wall that ends at the lower edge of the cell, this is half a tile too high. With 32 pixel tiles, set Y Sort Origin to <b>16</b>, with 16 pixel tiles to <b>8</b>:</p>
+<ol><li>Select the TileMapLayer and open the TileSet panel below.</li><li>Click <b>Paint</b>, and choose <b>Rendering &gt; Y Sort Origin</b> as property.</li><li>Enter 16 and click on the wall tiles.</li></ol>
+<p>Don't confuse this with the Y Sort Origin in the Inspector of the TileMapLayer. That one is <a href="https://docs.godotengine.org/en/stable/classes/class_tilemaplayer.html" rel="nofollow">added to the value of every tile</a> in the layer. If all tiles in the layer are walls of the same kind, you can enter 16 there instead of painting it. If you enter it in both places, it counts twice.</p>
+<p>In our test this half tile was the whole difference: with 0, the player at y = 150 stood on the wall. With 16, they stood behind it.</p>
+<h3>For the player, trees and houses</h3>
+<p>A Sprite2D is sorted at its position, and by default the picture is centered on it. Move the picture up, so that the position is at the feet:</p>
+<pre># on a Sprite2D: puts the pivot at the feet
+extends Sprite2D
+
+func _ready() -> void:
+	centered = true
+	offset = Vector2(0, -get_rect().size.y / 2.0) # one frame, also with Hframes and Vframes</pre>
+<p>On an AnimatedSprite2D there is no <code>get_rect()</code>. Set its Offset in the Inspector to minus half the frame height: for 64 pixel frames, y = -32.</p>
+<p>If the player is a CharacterBody2D, let its own position be the feet and move the sprite inside it. The collision shape then also sits at the feet, about as wide as the body and quite flat.</p>
+<h2>Houses and other big things</h2>
+<p>One sort line per picture works as long as the base of the building is level. For an L-shaped house or a long diagonal bridge, no single line is right. Cut the picture into two sprites, each with its own foot, or build it from tiles. A gate you walk through also needs two parts: the back post and the front post.</p>
+<h2>Still wrong? Check these five</h2>
+<ol><li>Is the wall really painted on the Walls layer and not on the ground?</li><li>Does any node have <b>Top Level</b> on? Then it is no longer sorted with its siblings.</li><li>Does a parent have a Z Index of its own while <b>Z as Relative</b> is on? The two values are added.</li><li>Is the player in a CanvasLayer? Then it isn't sorted with the world at all.</li><li>Two things at exactly the same height? Then the order in the tree decides. Move one of them by one pixel.</li></ol>
+<aside>The village is made of <a href="https://kosonm.itch.io/old-realm-village-buildings-vol-1">Old Realm: Village Buildings</a>. The foot of each house is one pixel above the lower edge of its picture, so the script above fits without changes. The thatched cottage is in the free sample.</aside>
+<nav class="next"><h2>Read on</h2><ul><li><a href="pixel-art-blurry.html">Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web</a></li><li><a href="eight-direction-sprites.html">8 directional sprites in Godot 4: row order, code and what to mirror</a></li><li><a href="free-asset-license.html">Free pixel art for commercial use: what the license really allows</a></li></ul></nav></main><footer><p>KOSON ASSETS makes pixel art packs and small tools for game makers. <a href="index.html">All guides</a></p></footer></body></html>

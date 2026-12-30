@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What size should pixel art be? 16, 32, 48 and 64 px compared</title><meta name="description" content="The same knight at 16, 32, 48 and 64 pixels, the number of pixels you draw at each size, and a small calculator for how big a sprite looks on screen."><link rel="canonical" href="https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-size.html">
+<meta property="og:title" content="What size should pixel art be? 16, 32, 48 and 64 px compared"><meta property="og:description" content="The same knight at 16, 32, 48 and 64 pixels, the number of pixels you draw at each size, and a small calculator for how big a sprite looks on screen."><meta property="og:type" content="article"><meta property="og:url" content="https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-size.html"><meta property="og:image" content="https://kosonb.github.io/koson-assets/guides/pixel/img/size-same-height.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="article.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "What size should pixel art be? 16, 32, 48 and 64 px compared", "description": "The same knight at 16, 32, 48 and 64 pixels, the number of pixels you draw at each size, and a small calculator for how big a sprite looks on screen.", "datePublished": "2026-12-30", "image": "https://kosonb.github.io/koson-assets/guides/pixel/img/size-same-height.png", "author": {"@type": "Organization", "name": "KOSON ASSETS"}, "mainEntityOfPage": "https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-size.html"}</script></head>
+<body class="pixel"><header class="top"><a href="index.html">KOSON ASSETS · Pixel art guides</a></header>
+<main><h1>What size should pixel art be? 16, 32, 48 and 64 px compared</h1><p class="lead">For a first game, make your tiles 16 or 32 pixels wide and your character one tile wide and one and a half to two tiles tall. Pick 16 if you want to finish, 32 if faces and gear matter, 48 or 64 only if your characters are few and large. Then keep that size for everything.</p>
+<p>Many guides compare sizes with a different character for each one, which hides the real difference. Here is a single knight at four sizes, enlarged to the same height.</p>
+<figure><img src="img/size-same-height.png" width="1200" height="400" alt="The same pixel art knight at 16, 32, 48 and 64 pixels wide, enlarged to the same height"><figcaption>At 16 pixels you see a knight. At 32 you see a visor and a cross on the shield. From 48 to 64 little is added that a player would notice while running.</figcaption></figure>
+<h2>What each size costs you</h2>
+<p>We counted the pixels that are really filled in these four sprites, without the empty ones around them.</p>
+<div class="wrap"><table><tr><th>Sprite</th><th>Filled pixels</th><th>Compared with 16</th><th>What you can show</th></tr>
+<tr><td>16 × 32</td><td>147</td><td>1×</td><td>Silhouette, two or three main colors, one bright mark such as a plume</td></tr>
+<tr><td>32 × 64</td><td>680</td><td>4.6×</td><td>Helmet shape, belt, shield sign, a readable weapon</td></tr>
+<tr><td>48 × 96</td><td>1,538</td><td>10.5×</td><td>Eyes, folds, straps</td></tr>
+<tr><td>64 × 128</td><td>2,795</td><td>19×</td><td>Expression, small jewelry, soft shading</td></tr></table></div>
+<p>That factor hits every single frame. A walk in four directions with six frames is 24 drawings. At 16 pixels, that is about 3,500 pixels to place. At 64 pixels it is about 67,000. You won't place every one of them by hand, but you do have to check and clean up all of them, in every frame.</p>
+<h2>How big will it look on the screen?</h2>
+<p>Sprite size alone doesn't answer that. It depends on your base resolution, meaning how many pixels your game shows from top to bottom. Try your own numbers:</p>
+<div class="tool" id="t">
+<label>Sprite height in pixels <input id="a" type="number" value="32" min="4" max="512"></label>
+<label>Base resolution <select id="b"><option value="320,180">320 × 180</option><option value="384,216">384 × 216</option><option value="480,270">480 × 270</option><option value="640,360" selected>640 × 360</option><option value="960,540">960 × 540</option></select></label>
+<label>Monitor <select id="c"><option value="1280,720">1280 × 720</option><option value="1920,1080" selected>1920 × 1080</option><option value="2560,1440">2560 × 1440</option><option value="3840,2160">3840 × 2160</option></select></label>
+<p id="o" aria-live="polite"></p></div>
+<script>(function(){const g=i=>document.getElementById(i);function u(){const h=+g('a').value||0,[bw,bh]=g('b').value.split(',').map(Number),[mw,mh]=g('c').value.split(',').map(Number),k=Math.min(mw/bw,mh/bh),n=Math.floor(k);g('o').innerHTML='The sprite takes <b>'+(h/bh*100).toFixed(1)+' %</b> of the screen height. '+(n<1?'This monitor is smaller than the base resolution.':'Each pixel becomes a block of <b>'+n+' × '+n+'</b>'+(k===n?', and the picture fills the monitor exactly.':', and black bars or a wider view fill the rest, because '+k.toFixed(2)+' is not a whole number.'))}['a','b','c'].forEach(i=>g(i).oninput=u);u()})()</script>
+<p>For a top-down hero we aim for roughly 8 to 18 percent of the screen height. On a base of 640 × 360 that is a sprite between about 30 and 64 pixels tall. If the hero is much smaller, players lose track of it in a fight. If it is much larger, they can't see what is coming.</p>
+<p>640 × 360 is a safe base, because it fits 720p, 1080p, 1440p and 4K in whole steps (2, 3, 4 and 6 times). Godot's own <a href="https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html" rel="nofollow">guide to resolutions</a> recommends it for the same reason.</p>
+<p>This is what a player sees with a hero of one by two tiles:</p>
+<div class="wrap"><table><tr><th>Tile</th><th>Tiles visible at 320 × 180</th><th>Hero height</th><th>Tiles visible at 640 × 360</th><th>Hero height</th></tr>
+<tr><td>16</td><td>20 × 11.3</td><td>18 %</td><td>40 × 22.5</td><td>9 %</td></tr>
+<tr><td>32</td><td>10 × 5.6</td><td>36 %</td><td>20 × 11.3</td><td>18 %</td></tr>
+<tr><td>48</td><td>6.7 × 3.8</td><td>53 %</td><td>13.3 × 7.5</td><td>27 %</td></tr>
+<tr><td>64</td><td>5 × 2.8</td><td>71 %</td><td>10 × 5.6</td><td>36 %</td></tr></table></div>
+<h2>Four rules that save you a restart</h2>
+<ol><li><b>One pixel size for the whole game.</b> If you scale a 16 pixel tree up until it matches a 64 pixel hero, its pixels are four times as big, and the two no longer look like parts of the same game.</li>
+<li><b>The tile decides, the character follows.</b> Doors, stairs and paths are built from tiles. Choose the tile first, then make the hero as wide as one tile, so they fit through a door of one tile.</li>
+<li><b>Leave air in the frame.</b> A knight 32 pixels wide needs a larger frame as soon as the sword swings. We use 88 × 88 for the swing of a 48 pixel sword. The body stays the same size in it, only the empty part grows.</li>
+<li><b>Never shrink a finished sprite.</b> Go from 64 to 32 without a second pass, and half of the outline disappears while the rest turns to mud. A small version needs its own outline, its own few colors and usually a bigger head.</li></ol>
+<figure><img src="img/size-same-scale.png" width="1200" height="330" alt="The four knights next to each other at the same pixel scale"><figcaption>The same four knights with equal pixels. Now the pixels match, but the bodies don't: a 16 pixel hero next to a 64 pixel guard looks like a toy.</figcaption></figure>
+<h2>Which one for which game</h2>
+<div class="wrap"><table><tr><th>Your plan</th><th>Take</th></tr>
+<tr><td>Game jam, first game, many monsters</td><td>16</td></tr><tr><td>Top-down RPG, farming, village life</td><td>16 or 32</td></tr><tr><td>RPG Maker MV and MZ</td><td>48, the default tile size (MZ also takes 16, 24 and 32 since version 1.5.0)</td></tr><tr><td>Fighting game, few big characters</td><td>64 and more</td></tr></table></div>
+<p>Still unsure? Draw your hero at 16 and at 32, one standing frame each, and put both into an empty scene at your base resolution. Look at them at full screen and pick the one you can still read while it moves.</p>
+<h2>Short answers</h2>
+<h3>Can my character be taller than one tile?</h3><p>Yes, and in a top-down game it usually should be. The collision box stays about one tile wide and half a tile high, at the feet.</p>
+<h3>Does 32 × 32 mean the character or the canvas?</h3><p>Usually the canvas, the whole frame. A character on a 32 × 32 canvas is often only about 16 to 24 pixels wide. When you compare sprites from different packs, compare the figures inside, not the numbers in the title.</p>
+<h3>At what size should I export?</h3><p>At 100 percent. Let the engine enlarge it. Enlarge the file only for a store page or a social post, by whole steps.</p>
+<h3>Do sizes have to be powers of two?</h3><p>No. 24 or 48 work well. Powers of two were a rule for old graphics cards. Even numbers are still handy, because the middle falls between two pixels.</p>
+<aside>The knight is from <a href="https://kosonm.itch.io/old-realm-heroes-townsfolk-vol-1">Old Realm: Heroes &amp; Townsfolk</a>, where each figure comes in all four sizes. This very knight is in the free sample in 16, 32, 48 and 64, so you can compare them in your own scene.</aside>
+<nav class="next"><h2>Read on</h2><ul><li><a href="sprite-sheet-size.html">Sprite sheet size: calculator, engine limits and RPG Maker layouts</a></li><li><a href="sword-attack-animation.html">Pixel art sword attack animation: 7 frames, with the timing that makes it hit</a></li><li><a href="godot-y-sort.html">Godot 4 y-sort not working? Nine setups tested with TileMapLayer</a></li></ul></nav></main><footer><p>KOSON ASSETS makes pixel art packs and small tools for game makers. <a href="index.html">All guides</a></p></footer></body></html>

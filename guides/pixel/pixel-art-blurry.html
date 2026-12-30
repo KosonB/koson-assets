@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web</title><meta name="description" content="Blurry pixel art has four causes: smooth filtering, uneven scaling, half positions and lossy files. How to tell them apart, and the exact switch per program."><link rel="canonical" href="https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-blurry.html">
+<meta property="og:title" content="Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web"><meta property="og:description" content="Blurry pixel art has four causes: smooth filtering, uneven scaling, half positions and lossy files. How to tell them apart, and the exact switch per program."><meta property="og:type" content="article"><meta property="og:url" content="https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-blurry.html"><meta property="og:image" content="https://kosonb.github.io/koson-assets/guides/pixel/img/blur.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="article.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web", "description": "Blurry pixel art has four causes: smooth filtering, uneven scaling, half positions and lossy files. How to tell them apart, and the exact switch per program.", "datePublished": "2026-12-30", "image": "https://kosonb.github.io/koson-assets/guides/pixel/img/blur.png", "author": {"@type": "Organization", "name": "KOSON ASSETS"}, "mainEntityOfPage": "https://kosonb.github.io/koson-assets/guides/pixel/pixel-art-blurry.html"}</script></head>
+<body class="pixel"><header class="top"><a href="index.html">KOSON ASSETS · Pixel art guides</a></header>
+<main><h1>Why is my pixel art blurry? Fixes for Godot, Unity, GameMaker and the web</h1><p class="lead">Your engine is probably smoothing the picture as it scales it up. Set the texture filter to <b>Nearest</b> (Unity calls it Point) and scale only by whole numbers. If a sprite is sharp when it stands still but shimmers when it moves, it is being drawn at a position between two pixels.</p>
+<figure><img src="img/blur.png" width="1200" height="400" alt="The same knight enlarged with nearest filter, linear filter, by two and a half times and rotated"><figcaption>Four versions of the same 32 pixel knight, rendered in Godot 4.7. Only the first one is right.</figcaption></figure>
+<p>We counted the colors in these pictures. The sprite has 27, including the background. Enlarged with Nearest, there are still 27 on the screen. With Linear, there are 4,241. All the new ones are mixtures of neighbors, and that is what you see as blur.</p>
+<h2>Which one do you have?</h2>
+<div class="wrap"><table><tr><th>What you see</th><th>Cause</th><th>Cure</th></tr>
+<tr><td>Soft edges everywhere, also when nothing moves</td><td>Smooth filtering</td><td>Nearest or Point</td></tr>
+<tr><td>Sharp, but some pixels are wider than others</td><td>Enlarged by 1.5 or 2.5</td><td>Whole steps: 2, 3, 4</td></tr>
+<tr><td>Sharp when standing, shimmers when walking</td><td>Positions between two pixels</td><td>Pixel snap, camera on whole pixels</td></tr>
+<tr><td>Colored dots around the edges</td><td>JPG or a compressed texture</td><td>PNG, compression off</td></tr>
+<tr><td>Outline breaks when the sprite turns</td><td>Rotation</td><td>Draw the directions</td></tr></table></div>
+<h2>Godot 4</h2>
+<ol><li><b>Project Settings &gt; Rendering &gt; Textures &gt; Default Texture Filter: Nearest.</b> This sets it for the whole project. If only one sprite is soft, look at its own setting under CanvasItem &gt; Texture &gt; Filter. It may say Linear and override the project.</li>
+<li><b>Display &gt; Window &gt; Stretch:</b> Mode <code>viewport</code>, which Godot's <a href="https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html" rel="nofollow">own guide</a> recommends for pixel art, and Scale Mode <code>integer</code>. With <code>canvas_items</code> text is sharper, but rotated and moving sprites no longer stick to the pixel grid. A viewport of 640 × 360 fits the usual monitors in whole steps.</li>
+<li><b>Blurry when moving:</b> Rendering &gt; 2D &gt; Snap &gt; <b>Snap 2D Transforms to Pixel</b>. If the hero looks steady but the world trembles, it's the camera. Switch off Position Smoothing on the Camera2D for a test. If that cures it, leave smoothing off, or set the camera's Process Callback to Physics when your hero moves in <code>_physics_process</code>, so both move in the same step.</li></ol>
+<figure><img src="img/godot-filter.png" width="1090" height="560" alt="Godot 4.7 Project Settings: Rendering, Textures, Default Texture Filter set to Nearest" loading="lazy"><figcaption>Project Settings in Godot 4.7.2: Rendering &gt; Textures. One switch for the whole project.</figcaption></figure>
+<p>In our test, a sprite with Linear filter at its original size kept its 27 colors at x = 20. At x = 20.5 there were 142. That is the "blurry when moving" from the forums: the same picture, half a pixel further on. With Nearest it stayed at 27 in both places.</p>
+<h2>Unity</h2>
+<ol><li>Select the sprite. In the Inspector: <b>Filter Mode: Point (no filter)</b>, <b>Compression: None</b>. Then press Apply, it's easily forgotten.</li><li>Give all sprites the same <b>Pixels Per Unit</b>, for example 16 or 32.</li><li>Add the <b>Pixel Perfect Camera</b> to the main camera, with the same number and your base resolution. In a URP project it's already included.</li><li>Check <b>Max Size</b>: if the sheet is larger than this value, Unity shrinks it on import. No filter helps after that.</li></ol>
+<p>Unity describes these steps in <a href="https://docs.unity.com/en-us/engine/current/manual/unity2d/2d-urp/2d-pixelperfect/prep-sprites" rel="nofollow">Add a pixel perfect camera</a>. It adds one more: in the Sprite Editor, set Pivot Unit Mode to Pixels, so that the pivot doesn't sit between two pixels.</p>
+<h2>GameMaker</h2>
+<p>In Game Options for your platform, open Graphics and switch off <b>Interpolate colours between pixels</b>. Then make the window a whole multiple of the camera view, so a view of 640 × 360 goes into a window of 1280 × 720.</p>
+<h2>On a web page</h2>
+<pre>img.pixel { image-rendering: pixelated; width: 256px; } /* 64 px × 4 */</pre>
+<p>On screens with a scale of 125 % or 150 % the browser still has to divide unevenly. For a shop picture or a header, enlarge the file itself four times before you upload it.</p>
+<h2>Enlarging a file without blur</h2>
+<div class="wrap"><table><tr><th>Program</th><th>Where</th></tr>
+<tr><td>Aseprite</td><td>Sprite &gt; Sprite Size, method Nearest-neighbor, 400 %</td></tr>
+<tr><td>Photoshop</td><td>Image &gt; Image Size, Resample: Nearest Neighbor (hard edges)</td></tr>
+<tr><td>GIMP</td><td>Image &gt; Scale Image, Interpolation: None</td></tr>
+<tr><td>Krita</td><td>Image &gt; Scale Image To New Size, Filter: Nearest Neighbor</td></tr>
+<tr><td>ffmpeg, many files</td><td><code>ffmpeg -i in.png -vf scale=iw*4:ih*4:flags=neighbor out.png</code></td></tr></table></div>
+<p>Always start from the small original. Once a picture has been saved with blur, a sharp filter can't undo it, because the mixed colors are in the file.</p>
+<h2>What can't be fixed with a switch</h2>
+<p><b>Rotation.</b> A rotated pixel grid doesn't line up with the screen's grid, so the outline gets gaps and steps. For weapons and arrows, make eight or sixteen separate directions instead of rotating one sprite.</p>
+<p><b>Mixed sizes.</b> A sprite shown at 2× next to one at 3× has smaller pixels, even if both are perfectly sharp. The scene looks wrong, and it's easy to mistake that for blur. Decide on one size for everything, see <a href="pixel-art-size.html">which size fits your game</a>.</p>
+<h2>The one-minute test</h2>
+<p>Take a screenshot of the running game and open it in a pixel editor. Zoom in until you see single screen pixels, then measure one pixel of your sprite. If every one is a clean square, such as 3 × 3 or 4 × 4 screen pixels, your settings are right. If the edges are soft, it's the filter. If some are 2 wide and others 3, it's the scale.</p>
+<aside>All our packs come as plain PNG at four sizes, so you rarely have to enlarge anything: <a href="https://kosonm.itch.io">KOSON ASSETS on itch.io</a>, each with a free sample.</aside>
+<nav class="next"><h2>Read on</h2><ul><li><a href="eight-direction-sprites.html">8 directional sprites in Godot 4: row order, code and what to mirror</a></li><li><a href="free-asset-license.html">Free pixel art for commercial use: what the license really allows</a></li><li><a href="pixel-art-size.html">What size should pixel art be? 16, 32, 48 and 64 px compared</a></li></ul></nav></main><footer><p>KOSON ASSETS makes pixel art packs and small tools for game makers. <a href="index.html">All guides</a></p></footer></body></html>
